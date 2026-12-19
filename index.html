@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>서울원광초등학교 AI·에듀테크 활용 약속</title>
+    <meta
+      name="description"
+      content="서울특별시교육청 AI·에듀테크 공교육 도입 및 활용 가이드라인을 바탕으로 만든 초등학생 참여형 Y2K 레트로 게임기 약속 웹앱"
+    />
+    <meta property="og:title" content="서울원광초등학교 AI·에듀테크 활용 약속" />
+    <meta
+      property="og:description"
+      content="서울특별시교육청 AI·에듀테크 공교육 도입 및 활용 가이드라인을 바탕으로 만든 초등학생 참여형 Y2K 레트로 게임기 약속 웹앱"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-viewport">
+      <main id="deviceFrame" class="device-frame" aria-label="AI·에듀테크 활용 약속 레트로 게임기">
+        <!-- 배경 그림 (data.js에서 경로를 불러옴) -->
+        <img id="deviceBg" class="device-bg" alt="" aria-hidden="true" />
+        <div class="device-bg-veil" aria-hidden="true"></div>
+
+        <!-- 모서리 픽셀 반짝이 장식 -->
+        <span class="sparkle" style="top: 74px; left: 10px" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="#FFFFFF" stroke="#1E1B2E" stroke-width="1.5">
+            <path d="M8 1 L9.8 6.2 L15 8 L9.8 9.8 L8 15 L6.2 9.8 L1 8 L6.2 6.2 Z" />
+          </svg>
+        </span>
+        <span class="sparkle" style="bottom: 14px; right: 12px" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="#FFF0A3" stroke="#1E1B2E" stroke-width="1.5">
+            <path d="M8 1 L9.8 6.2 L15 8 L9.8 9.8 L8 15 L6.2 9.8 L1 8 L6.2 6.2 Z" />
+          </svg>
+        </span>
+
+        <!-- 상단 고정 바: 처음으로 / 5칸 고정 배지함 / 효과음 토글 -->
+        <header id="topBar" class="top-bar"></header>
+
+        <!-- 화면 교체 영역 (한 번에 하나씩, 스크롤 없음) -->
+        <section id="stage" class="stage"></section>
+
+        <!-- 배지 획득 팝업 (STAGE CLEAR!) -->
+        <div id="clearModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+        <!-- 간단 안내 토스트 -->
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <!-- A4 인쇄 전용 영역 (화면에서는 숨김, 인쇄 시에만 보임) -->
+    <div id="printArea" class="print-area" aria-hidden="true"></div>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

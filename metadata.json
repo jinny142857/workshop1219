@@ -1,0 +1,6 @@
+{
+  "name": "서울원광초등학교 AI·에듀테크 활용 약속",
+  "description": "서울특별시교육청 AI·에듀테크 공교육 도입 및 활용 가이드라인을 바탕으로 만든 초등학생 참여형 Y2K 레트로 게임기 약속 웹앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
