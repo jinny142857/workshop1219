@@ -20,12 +20,16 @@
     earned: {}, // { agency: true, ... }
     checked: {}, // { agency: [false, false, false], ... }
     missionSolved: {}, // { agency: true }
+    missionState: {}, // { agency: { chosen: { topic: "left" }, wrongId: null, showHint: false } }
     soundOn: true,
     studentName: "",
     hasSignature: false,
     justEarnedId: null,
     comicIndex: 0,
     galleryValueId: null,
+    galleryMissionId: null,
+    galleryMissionSolved: {},
+    galleryMissionState: {},
   };
 
   let comicTimer = null;
@@ -165,7 +169,9 @@
   }
 
   function hasMission(value) {
-    return Boolean(value.mission && Array.isArray(value.mission.options) && value.mission.options.length > 0);
+    if (!value || !value.mission) return false;
+    if (Array.isArray(value.mission.items) && value.mission.items.length > 0) return true;
+    return Array.isArray(value.mission.options) && value.mission.options.length > 0;
   }
 
   function getFirstAvailableStep(value) {
@@ -468,6 +474,16 @@
     });
     btnRow.appendChild(comicsBtn);
 
+    const missionsBtn = makeEl("button", "btn btn-sm", "미션 모아보기");
+    missionsBtn.type = "button";
+    missionsBtn.addEventListener("click", () => {
+      playClickSound();
+      state.view = "missions";
+      state.galleryMissionId = null;
+      render();
+    });
+    btnRow.appendChild(missionsBtn);
+
     actions.appendChild(btnRow);
     bottomArea.appendChild(actions);
     screen.appendChild(bottomArea);
@@ -552,7 +568,10 @@
     tb.appendChild(createWinControls());
     win.appendChild(tb);
 
-    const body = makeEl("div", "y2k-body");
+    const body = makeEl(
+      "div",
+      `y2k-body${state.activeStep === "mission" ? " is-mission" : ""}`
+    );
     const content = makeEl("div", "step-content-area");
 
     if (state.activeStep === "comic") {
@@ -612,6 +631,12 @@
           claimBadge(value);
         });
         footer.appendChild(getBadgeBtn);
+      } else if (
+        state.activeStep === "mission" &&
+        value.mission &&
+        state.missionSolved[value.id]
+      ) {
+        // 완료 시 결과 칸의 [약속 보러 가기] 버튼으로 바로 이동하도록 중복 버튼 생략
       } else {
         const nextStep = getNextStep(value, state.activeStep);
         const nextLabelMap = {
@@ -858,7 +883,714 @@
     container.appendChild(layout);
   }
 
-  function renderMissionStep(container, value) {
+  function getMissionStore(value, isGallery) {
+    const stateMap = isGallery ? state.galleryMissionState : state.missionState;
+    const solvedMap = isGallery ? state.galleryMissionSolved : state.missionSolved;
+    if (!stateMap[value.id]) {
+      stateMap[value.id] = {
+        chosen: {},
+        closed: {},
+        hidden: {},
+        placed: {},
+        pickedId: null,
+        selectedTagId: null,
+        wrongKey: null,
+        showHint: false,
+      };
+    }
+    return {
+      progress: stateMap[value.id],
+      isSolved: Boolean(solvedMap[value.id]),
+      markSolved: () => {
+        solvedMap[value.id] = true;
+      },
+      reset: () => {
+        delete stateMap[value.id];
+        delete solvedMap[value.id];
+      },
+    };
+  }
+
+  function scheduleClearShake(progress) {
+    if (progress.wrongKey) {
+      const token = progress.wrongKey;
+      setTimeout(() => {
+        if (progress.wrongKey === token) {
+          progress.wrongKey = null;
+        }
+      }, 420);
+    }
+  }
+
+  function buildMissionShell(value, mission, { countText, isSolved, showHint, isGallery }) {
+    const wrap = makeEl("div", "mission-shell");
+
+    // 1. '미션' 꼬리표와 제목
+    const head = makeEl("div", "mission-head");
+    head.appendChild(makeEl("span", "mission-tag", mission.tag || "미션"));
+    head.appendChild(makeEl("h2", "mission-title", mission.title));
+    wrap.appendChild(head);
+
+    // 2. 상황 한 문장, 그 아래 지시 한 문장(굵고 크게)
+    const promptBox = makeEl("div", "mission-prompt");
+    promptBox.appendChild(makeEl("p", "mission-situation", mission.situation));
+    promptBox.appendChild(makeEl("p", "mission-instruction", mission.instruction));
+    wrap.appendChild(promptBox);
+
+    // 3. 조작 화면: 진짜 디벗 창처럼 보이는 카드 하나
+    const deviceCard = makeEl("div", "mission-device-card");
+    const deviceBar = makeEl("div", "mission-device-bar");
+    deviceBar.appendChild(
+      makeEl("span", "mission-device-title", `${mission.icon || "⚙️"} ${mission.screenTitle}`)
+    );
+    if (countText) {
+      deviceBar.appendChild(makeEl("span", "mission-device-count", countText));
+    }
+    deviceCard.appendChild(deviceBar);
+
+    const deviceBody = makeEl("div", "mission-device-body");
+    deviceCard.appendChild(deviceBody);
+    wrap.appendChild(deviceCard);
+
+    // 4. 결과 칸
+    const resultCls = isSolved
+      ? "mission-result is-complete"
+      : showHint
+        ? "mission-result is-hint"
+        : "mission-result";
+    const resultBox = makeEl("div", resultCls);
+    resultBox.setAttribute("aria-live", "polite");
+
+    if (isSolved) {
+      const textWrap = makeEl("div", "mission-result-text");
+      textWrap.appendChild(
+        makeEl("span", "mission-result-badge", mission.completeTitle || "미션 완료!")
+      );
+      textWrap.appendChild(makeEl("p", "mission-result-msg", mission.learned));
+      resultBox.appendChild(textWrap);
+
+      const goLabel = isGallery
+        ? "미션 목록으로 ▶"
+        : `${mission.nextButtonLabel || "약속 보러 가기"} ▶`;
+      const goBtn = makeEl("button", "btn btn-primary btn-sm mission-go-btn", goLabel);
+      goBtn.type = "button";
+      goBtn.addEventListener("click", () => {
+        playClickSound();
+        if (isGallery) {
+          state.galleryMissionId = null;
+        } else {
+          state.activeStep = getNextStep(value, "mission") || "promise";
+        }
+        render();
+      });
+      resultBox.appendChild(goBtn);
+    } else if (showHint) {
+      const textWrap = makeEl("div", "mission-result-text");
+      textWrap.appendChild(makeEl("span", "mission-hint-badge", "힌트"));
+      textWrap.appendChild(makeEl("p", "mission-result-msg", mission.hint));
+      resultBox.appendChild(textWrap);
+    } else {
+      resultBox.appendChild(
+        makeEl("p", "mission-result-msg is-muted", "화면 속 알맞은 곳을 눌러 미션을 완료해 보세요.")
+      );
+    }
+
+    wrap.appendChild(resultBox);
+    return { wrap, deviceBody };
+  }
+
+  function renderRoleSwitchMission(container, value, isGallery) {
+    const mission = value.mission;
+    const store = getMissionStore(value, isGallery);
+    const { progress } = store;
+    const total = mission.items.length;
+    const correctCount = mission.items.filter(
+      (item) => progress.chosen[item.id] === item.answer
+    ).length;
+    const isSolved = store.isSolved || correctCount === total;
+    if (isSolved && !store.isSolved) store.markSolved();
+
+    const { wrap, deviceBody } = buildMissionShell(value, mission, {
+      countText: `${correctCount} / ${total}`,
+      isSolved,
+      showHint: progress.showHint,
+      isGallery,
+    });
+
+    const list = makeEl("div", "mission-switch-list");
+    mission.items.forEach((item) => {
+      const picked = progress.chosen[item.id] || null;
+      const isRight = picked === item.answer;
+      const isWrongRow = progress.wrongKey && progress.wrongKey.startsWith(`${item.id}:`);
+
+      const row = makeEl(
+        "div",
+        `mission-switch-row${isRight ? " is-done" : ""}${isWrongRow ? " is-shake" : ""}`
+      );
+
+      const labelWrap = makeEl("div", "mission-row-label");
+      labelWrap.appendChild(makeEl("span", "mission-row-emoji", item.emoji));
+      labelWrap.appendChild(makeEl("span", "mission-row-text", item.text));
+      row.appendChild(labelWrap);
+
+      const switchGroup = makeEl("div", "mission-toggle-group");
+      switchGroup.setAttribute("role", "group");
+      switchGroup.setAttribute("aria-label", item.text);
+
+      [
+        { side: "left", label: mission.leftLabel },
+        { side: "right", label: mission.rightLabel },
+      ].forEach((opt) => {
+        const isSelected = picked === opt.side;
+        const isThisWrong = progress.wrongKey === `${item.id}:${opt.side}`;
+        const cls = [
+          "mission-toggle-btn",
+          isSelected && isRight ? "is-correct" : "",
+          isThisWrong ? "is-wrong" : "",
+          isRight && !isSelected ? "is-dim" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        const btn = makeEl("button", cls, isSelected && isRight ? `✓ ${opt.label}` : opt.label);
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", String(isSelected && isRight));
+        if (isRight) btn.disabled = true;
+        btn.addEventListener("click", () => {
+          if (isRight) return;
+          if (opt.side === item.answer) {
+            progress.chosen[item.id] = opt.side;
+            progress.wrongKey = null;
+            progress.showHint = false;
+            const nowCorrect = mission.items.filter(
+              (it) => progress.chosen[it.id] === it.answer
+            ).length;
+            if (nowCorrect === total) {
+              store.markSolved();
+              playClearSound();
+            } else {
+              playCheckSound(true);
+            }
+            render();
+          } else {
+            progress.wrongKey = `${item.id}:${opt.side}`;
+            progress.showHint = true;
+            playCheckSound(false);
+            render();
+          }
+        });
+        switchGroup.appendChild(btn);
+      });
+
+      row.appendChild(switchGroup);
+      list.appendChild(row);
+    });
+
+    deviceBody.appendChild(list);
+    container.appendChild(wrap);
+    scheduleClearShake(progress);
+  }
+
+  function renderCloseNotificationsMission(container, value, isGallery) {
+    const mission = value.mission;
+    const store = getMissionStore(value, isGallery);
+    const { progress } = store;
+    const targetTotal = mission.items.filter((it) => it.shouldClose).length;
+    const closedCount = mission.items.filter((it) => it.shouldClose && progress.closed[it.id]).length;
+    const isSolved = store.isSolved || closedCount === targetTotal;
+    if (isSolved && !store.isSolved) store.markSolved();
+
+    const { wrap, deviceBody } = buildMissionShell(value, mission, {
+      countText: `닫은 알림 ${closedCount} / ${targetTotal}`,
+      isSolved,
+      showHint: progress.showHint,
+      isGallery,
+    });
+
+    const list = makeEl("div", "mission-notif-list");
+    mission.items.forEach((item) => {
+      const isClosed = Boolean(progress.closed[item.id]);
+      const isWrong = progress.wrongKey === item.id;
+
+      const card = makeEl(
+        "div",
+        `mission-notif-card${isClosed ? " is-closed" : ""}${isWrong ? " is-shake is-wrong" : ""}`
+      );
+
+      const left = makeEl("div", "mission-row-label");
+      left.appendChild(makeEl("span", "mission-row-emoji", item.emoji));
+      left.appendChild(makeEl("span", "mission-row-text", item.text));
+      card.appendChild(left);
+
+      const closeBtn = makeEl(
+        "button",
+        `mission-close-btn${isClosed ? " is-done" : ""}`,
+        isClosed ? "✓ 닫음" : "✕ 닫기"
+      );
+      closeBtn.type = "button";
+      closeBtn.setAttribute("aria-label", `${item.text} 닫기`);
+      if (isClosed) closeBtn.disabled = true;
+      closeBtn.addEventListener("click", () => {
+        if (isClosed) return;
+        if (item.shouldClose) {
+          progress.closed[item.id] = true;
+          progress.wrongKey = null;
+          progress.showHint = false;
+          const nowCount = mission.items.filter(
+            (it) => it.shouldClose && progress.closed[it.id]
+          ).length;
+          if (nowCount === targetTotal) {
+            store.markSolved();
+            playClearSound();
+          } else {
+            playCheckSound(true);
+          }
+          render();
+        } else {
+          progress.wrongKey = item.id;
+          progress.showHint = true;
+          playCheckSound(false);
+          render();
+        }
+      });
+      card.appendChild(closeBtn);
+      list.appendChild(card);
+    });
+
+    deviceBody.appendChild(list);
+    container.appendChild(wrap);
+    scheduleClearShake(progress);
+  }
+
+  function renderRewriteMessageMission(container, value, isGallery) {
+    const mission = value.mission;
+    const store = getMissionStore(value, isGallery);
+    const { progress } = store;
+    const rightItem = mission.items.find((it) => it.isCorrect);
+    const isSolved = store.isSolved || (rightItem && progress.pickedId === rightItem.id);
+    if (isSolved && !store.isSolved) store.markSolved();
+
+    const { wrap, deviceBody } = buildMissionShell(value, mission, {
+      countText: isSolved ? "1 / 1" : "0 / 1",
+      isSolved,
+      showHint: progress.showHint,
+      isGallery,
+    });
+
+    const chatWrap = makeEl("div", "mission-chat-wrap");
+
+    // 상단: 친구 말풍선 + 내 입력 창
+    const chatThread = makeEl("div", "mission-chat-thread");
+    const friendRow = makeEl("div", "mission-chat-row is-friend");
+    const friendBubble = makeEl("div", "mission-chat-bubble is-friend");
+    friendBubble.appendChild(makeEl("span", "mission-chat-sender", `👦 ${mission.friendSpeaker}`));
+    friendBubble.appendChild(makeEl("span", "mission-chat-msg", mission.friendMessage));
+    friendRow.appendChild(friendBubble);
+    chatThread.appendChild(friendRow);
+
+    const draftRow = makeEl("div", "mission-chat-row is-me");
+    const draftBox = makeEl(
+      "div",
+      `mission-chat-bubble is-draft${isSolved ? " is-rewritten" : ""}`
+    );
+    draftBox.appendChild(
+      makeEl(
+        "span",
+        "mission-chat-sender",
+        isSolved ? `✓ ${mission.draftSpeaker} (고쳐 썼어요!)` : `✏️ ${mission.draftSpeaker}`
+      )
+    );
+    draftBox.appendChild(
+      makeEl(
+        "span",
+        "mission-chat-msg",
+        isSolved && rightItem ? rightItem.text : `"${mission.draftMessage}"`
+      )
+    );
+    draftRow.appendChild(draftBox);
+    chatThread.appendChild(draftRow);
+    chatWrap.appendChild(chatThread);
+
+    // 하단: 바꿔 쓸 말 카드 4개 (2×2 그리드로 한 화면에 넉넉히!)
+    const optionsGrid = makeEl("div", "mission-rewrite-grid");
+    mission.items.forEach((item) => {
+      const isPickedRight = isSolved && item.isCorrect;
+      const isWrong = progress.wrongKey === item.id;
+      const cls = [
+        "mission-rewrite-card",
+        isPickedRight ? "is-correct" : "",
+        isWrong ? "is-wrong is-shake" : "",
+        isSolved && !item.isCorrect ? "is-dim" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      const btn = makeEl("button", cls);
+      btn.type = "button";
+      if (isSolved) btn.disabled = true;
+      btn.appendChild(makeEl("span", "mission-row-emoji", item.emoji));
+      btn.appendChild(
+        makeEl("span", "mission-row-text", isPickedRight ? `✓ ${item.text}` : item.text)
+      );
+      btn.addEventListener("click", () => {
+        if (isSolved) return;
+        if (item.isCorrect) {
+          progress.pickedId = item.id;
+          progress.wrongKey = null;
+          progress.showHint = false;
+          store.markSolved();
+          playClearSound();
+          render();
+        } else {
+          progress.wrongKey = item.id;
+          progress.showHint = true;
+          playCheckSound(false);
+          render();
+        }
+      });
+      optionsGrid.appendChild(btn);
+    });
+
+    chatWrap.appendChild(optionsGrid);
+    deviceBody.appendChild(chatWrap);
+    container.appendChild(wrap);
+    scheduleClearShake(progress);
+  }
+
+  function renderHidePrivacyMission(container, value, isGallery) {
+    const mission = value.mission;
+    const store = getMissionStore(value, isGallery);
+    const { progress } = store;
+    const targetTotal = mission.items.filter((it) => it.shouldHide).length;
+    const hiddenCount = mission.items.filter((it) => it.shouldHide && progress.hidden[it.id]).length;
+    const isSolved = store.isSolved || hiddenCount === targetTotal;
+    if (isSolved && !store.isSolved) store.markSolved();
+
+    const { wrap, deviceBody } = buildMissionShell(value, mission, {
+      countText: `가린 곳 ${hiddenCount} / ${targetTotal}`,
+      isSolved,
+      showHint: progress.showHint,
+      isGallery,
+    });
+
+    // 사진 편집 프레임 안에 5개 물건 카드(위 3장, 아래 2장)
+    const photoFrame = makeEl("div", "mission-photo-frame");
+    const grid = makeEl("div", "mission-photo-grid");
+
+    mission.items.forEach((item) => {
+      const isHidden = Boolean(progress.hidden[item.id]);
+      const isWrong = progress.wrongKey === item.id;
+      const cls = [
+        "mission-photo-item",
+        isHidden ? "is-hidden" : "",
+        isWrong ? "is-wrong is-shake" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      const btn = makeEl("button", cls);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(isHidden));
+      if (isHidden) btn.disabled = true;
+
+      btn.appendChild(makeEl("span", "mission-photo-emoji", isHidden ? "🙈" : item.emoji));
+      btn.appendChild(
+        makeEl("span", "mission-photo-text", isHidden ? "개인정보 가림 완료!" : item.text)
+      );
+      if (isHidden) {
+        btn.appendChild(makeEl("span", "mission-sticker-badge", "✓ 가림 스티커"));
+      } else {
+        btn.appendChild(makeEl("span", "mission-sticker-hint", "눌러서 확인"));
+      }
+
+      btn.addEventListener("click", () => {
+        if (isHidden) return;
+        if (item.shouldHide) {
+          progress.hidden[item.id] = true;
+          progress.wrongKey = null;
+          progress.showHint = false;
+          const nowCount = mission.items.filter(
+            (it) => it.shouldHide && progress.hidden[it.id]
+          ).length;
+          if (nowCount === targetTotal) {
+            store.markSolved();
+            playClearSound();
+          } else {
+            playCheckSound(true);
+          }
+          render();
+        } else {
+          progress.wrongKey = item.id;
+          progress.showHint = true;
+          playCheckSound(false);
+          render();
+        }
+      });
+
+      grid.appendChild(btn);
+    });
+
+    photoFrame.appendChild(grid);
+    deviceBody.appendChild(photoFrame);
+    container.appendChild(wrap);
+    scheduleClearShake(progress);
+  }
+
+  function renderDragSourceMission(container, value, isGallery) {
+    const mission = value.mission;
+    const store = getMissionStore(value, isGallery);
+    const { progress } = store;
+    const total = mission.slots.length;
+    const matchedCount = mission.slots.filter(
+      (sl) => progress.placed[sl.id] === sl.acceptTagId
+    ).length;
+    const isSolved = store.isSolved || matchedCount === total;
+    if (isSolved && !store.isSolved) store.markSolved();
+
+    const { wrap, deviceBody } = buildMissionShell(value, mission, {
+      countText: `붙인 출처 ${matchedCount} / ${total}`,
+      isSolved,
+      showHint: progress.showHint,
+      isGallery,
+    });
+
+    const board = makeEl("div", "mission-drag-board");
+
+    const tryPlaceTagOnSlot = (tagId, slot) => {
+      if (!tagId || progress.placed[slot.id]) return;
+      if (slot.acceptTagId === tagId) {
+        progress.placed[slot.id] = tagId;
+        progress.selectedTagId = null;
+        progress.wrongKey = null;
+        progress.showHint = false;
+        const nowMatched = mission.slots.filter(
+          (sl) => progress.placed[sl.id] === sl.acceptTagId
+        ).length;
+        if (nowMatched === total) {
+          store.markSolved();
+          playClearSound();
+        } else {
+          playCheckSound(true);
+        }
+        render();
+      } else {
+        progress.wrongKey = slot.id;
+        progress.selectedTagId = null;
+        progress.showHint = true;
+        playCheckSound(false);
+        render();
+      }
+    };
+
+    // 상단: 발표 자료 4칸 (빈 출처 자리)
+    const slotsGrid = makeEl("div", "mission-slots-grid");
+    mission.slots.forEach((slot) => {
+      const placedTagId = progress.placed[slot.id];
+      const placedItem = placedTagId
+        ? mission.items.find((it) => it.id === placedTagId)
+        : null;
+      const isWrong = progress.wrongKey === slot.id;
+      const cls = [
+        "mission-drop-slot",
+        placedItem ? "is-filled" : "",
+        isWrong ? "is-wrong is-shake" : "",
+        !placedItem && progress.selectedTagId ? "is-ready" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      const card = makeEl("div", cls);
+      card.dataset.slotId = slot.id;
+
+      const cardHead = makeEl("div", "mission-slot-head");
+      cardHead.appendChild(makeEl("span", "mission-slot-emoji", slot.emoji));
+      cardHead.appendChild(makeEl("span", "mission-slot-label", slot.label));
+      card.appendChild(cardHead);
+
+      const zone = makeEl(
+        "div",
+        `mission-slot-zone${placedItem ? " is-filled" : ""}`,
+        placedItem
+          ? `✓ ${placedItem.emoji} ${placedItem.text}`
+          : progress.selectedTagId
+            ? "여기에 놓기 (누르기)"
+            : "출처 딱지 놓는 곳"
+      );
+      card.appendChild(zone);
+
+      card.addEventListener("click", () => {
+        if (!placedItem && progress.selectedTagId) {
+          tryPlaceTagOnSlot(progress.selectedTagId, slot);
+        }
+      });
+
+      slotsGrid.appendChild(card);
+    });
+    board.appendChild(slotsGrid);
+
+    // 하단: 끌 수 있는 출처 딱지 모음 (손가락 터치·마우스 끌기 + 탭 선택 모두 지원)
+    const trayLabel = makeEl(
+      "div",
+      "mission-tray-label",
+      "👇 딱지를 끌어다(또는 눌러 고른 뒤 칸을 눌러) 붙이세요"
+    );
+    board.appendChild(trayLabel);
+
+    const tray = makeEl("div", "mission-tag-tray");
+    const usedIds = new Set(Object.values(progress.placed));
+
+    mission.items.forEach((item) => {
+      const isUsed = usedIds.has(item.id);
+      const isSelected = progress.selectedTagId === item.id;
+      const cls = [
+        "mission-drag-tag",
+        isUsed ? "is-used" : "",
+        isSelected ? "is-selected" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      const chip = makeEl("button", cls, `${item.emoji} ${item.text}`);
+      chip.type = "button";
+      if (isUsed) {
+        chip.disabled = true;
+      } else {
+        let dragging = false;
+        let startX = 0;
+        let startY = 0;
+        let ghost = null;
+        let hoveredSlotEl = null;
+
+        const clearHover = () => {
+          if (hoveredSlotEl) {
+            hoveredSlotEl.classList.remove("is-hover");
+            hoveredSlotEl = null;
+          }
+        };
+
+        const cleanupDrag = () => {
+          clearHover();
+          if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+          ghost = null;
+          chip.classList.remove("is-dragging");
+        };
+
+        chip.addEventListener("pointerdown", (e) => {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+          startX = e.clientX;
+          startY = e.clientY;
+          dragging = false;
+          try {
+            chip.setPointerCapture(e.pointerId);
+          } catch (_err) {
+            // 무시
+          }
+
+          const onMove = (me) => {
+            const dx = me.clientX - startX;
+            const dy = me.clientY - startY;
+            if (!dragging && Math.hypot(dx, dy) > 8) {
+              dragging = true;
+              chip.classList.add("is-dragging");
+              ghost = makeEl("div", "mission-drag-ghost", `${item.emoji} ${item.text}`);
+              document.body.appendChild(ghost);
+            }
+            if (dragging && ghost) {
+              ghost.style.left = `${me.clientX}px`;
+              ghost.style.top = `${me.clientY}px`;
+              const slotEls = wrap.querySelectorAll(".mission-drop-slot");
+              let found = null;
+              slotEls.forEach((el) => {
+                if (el.classList.contains("is-filled")) return;
+                const r = el.getBoundingClientRect();
+                if (
+                  me.clientX >= r.left &&
+                  me.clientX <= r.right &&
+                  me.clientY >= r.top &&
+                  me.clientY <= r.bottom
+                ) {
+                  found = el;
+                }
+              });
+              if (found !== hoveredSlotEl) {
+                clearHover();
+                hoveredSlotEl = found;
+                if (hoveredSlotEl) hoveredSlotEl.classList.add("is-hover");
+              }
+            }
+          };
+
+          const onUp = (ue) => {
+            chip.removeEventListener("pointermove", onMove);
+            chip.removeEventListener("pointerup", onUp);
+            chip.removeEventListener("pointercancel", onCancel);
+            try {
+              chip.releasePointerCapture(ue.pointerId);
+            } catch (_err) {
+              // 무시
+            }
+            if (dragging) {
+              const targetSlotEl = hoveredSlotEl;
+              cleanupDrag();
+              if (targetSlotEl) {
+                const slot = mission.slots.find((sl) => sl.id === targetSlotEl.dataset.slotId);
+                if (slot) tryPlaceTagOnSlot(item.id, slot);
+              }
+            } else {
+              cleanupDrag();
+              // 탭해서 고르기 토글
+              playClickSound();
+              progress.selectedTagId = progress.selectedTagId === item.id ? null : item.id;
+              render();
+            }
+          };
+
+          const onCancel = () => {
+            chip.removeEventListener("pointermove", onMove);
+            chip.removeEventListener("pointerup", onUp);
+            chip.removeEventListener("pointercancel", onCancel);
+            cleanupDrag();
+          };
+
+          chip.addEventListener("pointermove", onMove);
+          chip.addEventListener("pointerup", onUp);
+          chip.addEventListener("pointercancel", onCancel);
+        });
+      }
+
+      tray.appendChild(chip);
+    });
+    board.appendChild(tray);
+
+    deviceBody.appendChild(board);
+    container.appendChild(wrap);
+    scheduleClearShake(progress);
+  }
+
+  function renderMissionStep(container, value, isGallery = false) {
+    if (!value || !value.mission) return;
+    const type = value.mission.type;
+    if (type === "roleSwitch") {
+      renderRoleSwitchMission(container, value, isGallery);
+      return;
+    }
+    if (type === "closeNotifications") {
+      renderCloseNotificationsMission(container, value, isGallery);
+      return;
+    }
+    if (type === "rewriteMessage") {
+      renderRewriteMessageMission(container, value, isGallery);
+      return;
+    }
+    if (type === "hidePrivacy") {
+      renderHidePrivacyMission(container, value, isGallery);
+      return;
+    }
+    if (type === "dragSource") {
+      renderDragSourceMission(container, value, isGallery);
+      return;
+    }
+
     const box = makeEl("div", "mission-box");
     box.appendChild(makeEl("p", "mission-question", value.mission.question));
 
@@ -873,7 +1605,7 @@
           playCheckSound(true);
           btn.classList.add("correct");
           feedback.textContent = opt.feedback || "정답이에요! 다음 단계로 이동할 수 있어요.";
-          state.missionSolved[value.id] = true;
+          if (!isGallery) state.missionSolved[value.id] = true;
           render();
         } else {
           playCheckSound(false);
@@ -2037,6 +2769,143 @@
     stage.appendChild(screen);
   }
 
+  // ===== 화면 6: 미션 모아보기 (학생 진행·배지에 영향 없음) =====
+  function renderMissionsGallery(stage) {
+    const screen = makeEl("div", "missions-gallery-screen");
+    const selectedValue = state.galleryMissionId
+      ? DATA.values.find((v) => v.id === state.galleryMissionId && hasMission(v))
+      : null;
+
+    if (selectedValue) {
+      screen.style.setProperty("--value-key", selectedValue.keyColor || selectedValue.color);
+      screen.style.setProperty("--value-key-text", selectedValue.keyTextColor || "#1E1B2E");
+      screen.style.setProperty("--value-soft", selectedValue.color);
+
+      const win = makeEl("section", "y2k-window value-window");
+      const tb = makeEl("div", "y2k-titlebar");
+      tb.style.backgroundColor = selectedValue.keyColor || selectedValue.color;
+      tb.style.color = selectedValue.keyTextColor || "#1E1B2E";
+      tb.appendChild(
+        makeEl(
+          "div",
+          "win-title-text",
+          `mission_play.exe — ${selectedValue.order}. ${selectedValue.name} (모아보기)`
+        )
+      );
+      tb.appendChild(createWinControls());
+      win.appendChild(tb);
+
+      const body = makeEl("div", "y2k-body is-mission");
+      const content = makeEl("div", "step-content-area");
+      renderMissionStep(content, selectedValue, true);
+      body.appendChild(content);
+
+      const footer = makeEl("div", "step-footer gallery-player-footer mission-footer");
+      const listBtn = makeEl("button", "btn btn-sm", "◀ 미션 목록");
+      listBtn.type = "button";
+      listBtn.addEventListener("click", () => {
+        playClickSound();
+        state.galleryMissionId = null;
+        render();
+      });
+      const resetBtn = makeEl("button", "btn btn-sm", "↺ 다시 하기");
+      resetBtn.type = "button";
+      resetBtn.addEventListener("click", () => {
+        playClickSound();
+        getMissionStore(selectedValue, true).reset();
+        render();
+      });
+      const homeBtn = makeEl("button", "btn btn-sm", "■ 처음으로");
+      homeBtn.type = "button";
+      homeBtn.addEventListener("click", () => {
+        playClickSound();
+        state.galleryMissionId = null;
+        state.view = "home";
+        render();
+      });
+      footer.appendChild(listBtn);
+      footer.appendChild(resetBtn);
+      footer.appendChild(homeBtn);
+      body.appendChild(footer);
+
+      win.appendChild(body);
+      screen.appendChild(win);
+      stage.appendChild(screen);
+      return;
+    }
+
+    const win = makeEl("section", "y2k-window value-window");
+    const tb = makeEl("div", "y2k-titlebar");
+    tb.style.backgroundColor = "#FFF0A3";
+    tb.appendChild(makeEl("div", "win-title-text", "missions_box.exe — 미션 모아보기"));
+    tb.appendChild(createWinControls());
+    win.appendChild(tb);
+
+    const body = makeEl("div", "y2k-body");
+    const content = makeEl("div", "comics-gallery-body");
+    content.appendChild(
+      makeEl(
+        "p",
+        "comics-gallery-desc",
+        "해 보고 싶은 상황 미션을 골라 보세요. (배지 진행에는 영향이 없어요.)"
+      )
+    );
+
+    const grid = makeEl("div", "comics-gallery-grid");
+    const iconFallback = {
+      agency: "🙋",
+      purpose: "🔔",
+      inclusion: "💬",
+      safety: "🙈",
+      transparency: "📎",
+    };
+    DATA.values.forEach((v) => {
+      if (!hasMission(v)) return;
+      const card = makeEl("button", "comic-pick-card mission-pick-card");
+      card.type = "button";
+
+      const cardTop = makeEl("div", "comic-pick-top", `${v.order}. ${v.name}`);
+      cardTop.style.backgroundColor = v.keyColor || v.color;
+      cardTop.style.color = v.keyTextColor || "#1E1B2E";
+
+      const iconWrap = makeEl("div", "mission-pick-body");
+      iconWrap.appendChild(
+        makeEl("span", "mission-pick-emoji", v.mission.icon || iconFallback[v.id] || "🎮")
+      );
+      iconWrap.appendChild(makeEl("span", "mission-pick-title", v.mission.title));
+
+      const cardFoot = makeEl("div", "comic-pick-foot", "▶ 바로 하기");
+      card.appendChild(cardTop);
+      card.appendChild(iconWrap);
+      card.appendChild(cardFoot);
+
+      card.addEventListener("click", () => {
+        playClickSound();
+        state.galleryMissionId = v.id;
+        render();
+      });
+
+      grid.appendChild(card);
+    });
+    content.appendChild(grid);
+    body.appendChild(content);
+
+    const footer = makeEl("div", "step-footer");
+    const backBtn = makeEl("button", "btn btn-sm", "◀ 처음으로");
+    backBtn.type = "button";
+    backBtn.addEventListener("click", () => {
+      playClickSound();
+      state.view = "home";
+      render();
+    });
+    footer.appendChild(backBtn);
+    body.appendChild(footer);
+
+    win.appendChild(body);
+    screen.appendChild(win);
+    stage.appendChild(screen);
+  }
+
   // ===== 메인 렌더 =====
   function render() {
     if (!isComicActive()) {
@@ -2063,6 +2932,8 @@
       renderStickers(stage);
     } else if (state.view === "comics") {
       renderComicsGallery(stage);
+    } else if (state.view === "missions") {
+      renderMissionsGallery(stage);
     }
   }
 

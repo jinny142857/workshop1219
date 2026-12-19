@@ -405,6 +405,15 @@ input:focus-visible {
   flex-direction: column;
 }
 
+.y2k-body.is-mission {
+  padding: clamp(6px, 1.1cqh, 12px) clamp(10px, 1.6cqw, 16px);
+  gap: clamp(4px, 0.7cqh, 7px);
+}
+
+.y2k-body.is-mission .step-footer {
+  padding-top: clamp(4px, 0.65cqh, 7px);
+}
+
 /* 공통 버튼 */
 .btn {
   display: inline-flex;
@@ -787,37 +796,40 @@ input:focus-visible {
 
 .home-actions {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: clamp(8px, 1.5cqh, 13px) clamp(12px, 2cqw, 18px);
+  justify-content: center;
+  gap: clamp(5px, 0.9cqh, 8px);
+  padding: clamp(7px, 1.2cqh, 11px) clamp(10px, 1.8cqw, 16px);
   background: rgba(255, 255, 255, 0.9);
   border: var(--border-w) solid var(--ink);
   box-shadow: var(--shadow-sm);
 }
 
 .home-hint {
-  flex: 1 1 auto;
-  min-width: 0;
   font-family: var(--font-body);
   font-size: clamp(11px, 1.75cqh, 14px);
   color: var(--ink);
   font-weight: 700;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .home-action-buttons {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  justify-content: center;
+  gap: clamp(5px, 0.8cqw, 8px);
+  max-width: 100%;
 }
 
 .home-action-buttons .btn-sm {
-  padding: clamp(6px, 1.05cqh, 8px) clamp(9px, 1.25cqw, 14px);
-  font-size: clamp(12px, 1.95cqh, 15px);
+  padding: clamp(5px, 0.95cqh, 8px) clamp(8px, 1.15cqw, 14px);
+  font-size: clamp(11px, 1.85cqh, 15px);
 }
 
 .bg-ai-credit {
@@ -1257,6 +1269,693 @@ input:focus-visible {
   font-family: var(--font-body);
   font-size: clamp(16px, 2.5cqh, 20px);
   color: var(--ink);
+}
+
+/* 상황 미션 공통 + 5종 상황 미션 (한 화면 고정 맞춤, 기존 색·글꼴·카드 모양만 재사용) */
+.mission-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.8cqh, 8px);
+}
+
+.mission-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mission-tag {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  background: var(--value-key, var(--bar-sky));
+  color: var(--value-key-text, var(--ink));
+  border: 2.5px solid var(--ink);
+  font-family: var(--font-pixel);
+  font-size: clamp(11px, 1.75cqh, 15px);
+  line-height: 1.2;
+}
+
+.mission-title {
+  font-family: var(--font-pixel);
+  font-size: clamp(15px, 2.65cqh, 23px);
+  color: var(--ink);
+  line-height: 1.12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mission-prompt {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mission-situation {
+  font-family: var(--font-body);
+  font-size: clamp(11.5px, 1.8cqh, 15px);
+  color: var(--ink-muted);
+  line-height: 1.24;
+  word-break: keep-all;
+}
+
+.mission-instruction {
+  font-family: var(--font-body);
+  font-size: clamp(13px, 2.15cqh, 18px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.24;
+  word-break: keep-all;
+}
+
+/* 진짜 디벗 창처럼 보이는 조작 카드 */
+.mission-device-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-sky-tint);
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.mission-device-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: clamp(3px, 0.6cqh, 6px) 10px;
+  background: var(--value-soft, var(--bar-sky));
+  border-bottom: 2.5px solid var(--ink);
+  font-family: var(--font-pixel);
+  font-size: clamp(10.5px, 1.65cqh, 14px);
+  color: var(--ink);
+}
+
+.mission-device-count {
+  padding: 1px 7px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mission-device-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(5px, 0.85cqh, 9px) clamp(7px, 1.1cqw, 11px);
+  overflow: hidden;
+}
+
+/* 1. 주도성: 스위치 전환 리스트 */
+.mission-switch-list,
+.mission-notif-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 0.6cqh, 6px);
+}
+
+.mission-switch-row,
+.mission-notif-card {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: clamp(2px, 0.45cqh, 5px) clamp(7px, 1cqw, 11px);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+}
+
+.mission-switch-row.is-done {
+  background: #f6f9ff;
+}
+
+.mission-notif-card.is-closed {
+  background: var(--slot-gray);
+  opacity: 0.72;
+}
+
+.mission-notif-card.is-wrong {
+  background: #ffe0e6;
+}
+
+.is-shake {
+  animation: missionShake 0.36s ease;
+}
+
+@keyframes missionShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-4px);
+  }
+  90% {
+    transform: translateX(4px);
+  }
+}
+
+.mission-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 0.9cqw, 9px);
+}
+
+.mission-row-emoji {
+  flex: 0 0 auto;
+  font-size: clamp(18px, 2.85cqh, 26px);
+  line-height: 1;
+}
+
+.mission-row-text {
+  font-family: var(--font-body);
+  font-size: clamp(12px, 2cqh, 17px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.18;
+  word-break: keep-all;
+}
+
+.mission-toggle-group {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  min-width: clamp(220px, 32cqw, 290px);
+  height: 100%;
+  max-height: 40px;
+}
+
+.mission-toggle-btn,
+.mission-close-btn {
+  min-height: 0;
+  height: 100%;
+  max-height: 40px;
+  padding: 0 clamp(6px, 0.95cqw, 11px);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--font-pixel);
+  font-size: clamp(10.5px, 1.7cqh, 14px);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.mission-close-btn {
+  flex: 0 0 auto;
+  min-width: clamp(74px, 10cqw, 96px);
+}
+
+.mission-toggle-btn:hover:not(:disabled),
+.mission-close-btn:hover:not(:disabled) {
+  background: var(--bar-lemon);
+}
+
+.mission-toggle-btn:active:not(:disabled),
+.mission-close-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.mission-toggle-btn.is-correct,
+.mission-close-btn.is-done {
+  background: var(--bar-mint);
+  color: var(--ink);
+  box-shadow: 1px 1px 0 var(--ink);
+  cursor: default;
+}
+
+.mission-toggle-btn.is-wrong {
+  background: #ffe0e6;
+  color: var(--ink);
+}
+
+.mission-toggle-btn.is-dim {
+  background: var(--slot-gray);
+  color: var(--slot-gray-text);
+  box-shadow: none;
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* 3. 포용성: 모둠 학습 채팅방 고쳐 쓰기 */
+.mission-chat-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(5px, 0.9cqh, 9px);
+}
+
+.mission-chat-thread {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.7cqh, 7px);
+}
+
+.mission-chat-row {
+  display: flex;
+}
+
+.mission-chat-row.is-friend {
+  justify-content: flex-start;
+}
+
+.mission-chat-row.is-me {
+  justify-content: flex-end;
+}
+
+.mission-chat-bubble {
+  max-width: 82%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: clamp(4px, 0.7cqh, 7px) clamp(9px, 1.3cqw, 14px);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  background: var(--white);
+}
+
+.mission-chat-bubble.is-draft {
+  background: var(--bar-lemon);
+}
+
+.mission-chat-bubble.is-draft.is-rewritten {
+  background: var(--bar-mint);
+}
+
+.mission-chat-sender {
+  font-family: var(--font-pixel);
+  font-size: clamp(10px, 1.55cqh, 13px);
+  color: var(--ink-muted);
+}
+
+.mission-chat-msg {
+  font-family: var(--font-body);
+  font-size: clamp(12.5px, 2cqh, 17px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.mission-rewrite-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(5px, 0.85cqh, 8px);
+}
+
+.mission-rewrite-card {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.9cqw, 10px);
+  padding: clamp(6px, 1cqh, 10px) clamp(8px, 1.2cqw, 12px);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  text-align: left;
+  cursor: pointer;
+  min-height: 0;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.mission-rewrite-card:hover:not(:disabled) {
+  background: var(--bar-lemon);
+}
+
+.mission-rewrite-card.is-correct {
+  background: var(--bar-mint);
+  cursor: default;
+}
+
+.mission-rewrite-card.is-wrong {
+  background: #ffe0e6;
+}
+
+.mission-rewrite-card.is-dim {
+  background: var(--slot-gray);
+  color: var(--slot-gray-text);
+  box-shadow: none;
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* 4. 안전성: 사진 속 개인정보 가리기 */
+.mission-photo-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f6f9ff;
+  border: 2.5px dashed var(--ink);
+  padding: clamp(6px, 1cqh, 10px);
+}
+
+.mission-photo-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: clamp(5px, 0.9cqh, 9px);
+}
+
+.mission-photo-item {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 0.5cqh, 5px);
+  padding: clamp(5px, 0.8cqh, 8px) clamp(6px, 1cqw, 10px);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  text-align: center;
+  cursor: pointer;
+  min-height: 0;
+}
+
+.mission-photo-item:nth-child(4),
+.mission-photo-item:nth-child(5) {
+  grid-column: span 3;
+}
+
+.mission-photo-item:hover:not(:disabled) {
+  background: var(--bar-lemon);
+}
+
+.mission-photo-item.is-hidden {
+  background: var(--bar-mint);
+  box-shadow: 1px 1px 0 var(--ink);
+  cursor: default;
+}
+
+.mission-photo-item.is-wrong {
+  background: #ffe0e6;
+}
+
+.mission-photo-emoji {
+  font-size: clamp(22px, 4cqh, 34px);
+  line-height: 1;
+}
+
+.mission-photo-text {
+  font-family: var(--font-body);
+  font-size: clamp(11.5px, 1.85cqh, 15px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.18;
+  word-break: keep-all;
+}
+
+.mission-sticker-badge,
+.mission-sticker-hint {
+  font-family: var(--font-pixel);
+  font-size: clamp(9.5px, 1.5cqh, 12px);
+  padding: 1px 6px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.mission-sticker-hint {
+  color: var(--ink-muted);
+  background: var(--slot-gray);
+}
+
+/* 5. 투명성: 출처 딱지 끌어다 놓기 (터치·마우스·탭) */
+.mission-drag-board {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.75cqh, 7px);
+}
+
+.mission-slots-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: clamp(5px, 0.85cqh, 8px);
+}
+
+.mission-drop-slot {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(3px, 0.5cqh, 6px);
+  padding: clamp(5px, 0.8cqh, 8px) clamp(8px, 1.1cqw, 12px);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  cursor: pointer;
+}
+
+.mission-drop-slot.is-ready .mission-slot-zone {
+  background: var(--bar-lemon);
+  border-style: solid;
+}
+
+.mission-drop-slot.is-hover {
+  background: var(--bar-lemon);
+  box-shadow: 0 0 0 3px var(--ink) inset;
+}
+
+.mission-drop-slot.is-filled {
+  background: #f6f9ff;
+}
+
+.mission-drop-slot.is-wrong {
+  background: #ffe0e6;
+}
+
+.mission-slot-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mission-slot-emoji {
+  font-size: clamp(18px, 2.8cqh, 24px);
+  line-height: 1;
+}
+
+.mission-slot-label {
+  font-family: var(--font-body);
+  font-size: clamp(12.5px, 2cqh, 17px);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mission-slot-zone {
+  flex: 1 1 auto;
+  min-height: clamp(24px, 3.8cqh, 34px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border: 2px dashed var(--ink);
+  background: var(--slot-gray);
+  font-family: var(--font-pixel);
+  font-size: clamp(10px, 1.6cqh, 13px);
+  color: var(--slot-gray-text);
+  text-align: center;
+  line-height: 1.15;
+}
+
+.mission-slot-zone.is-filled {
+  background: var(--bar-mint);
+  border-style: solid;
+  color: var(--ink);
+}
+
+.mission-tray-label {
+  flex: 0 0 auto;
+  text-align: center;
+  font-family: var(--font-pixel);
+  font-size: clamp(10px, 1.55cqh, 13px);
+  color: var(--ink-muted);
+}
+
+.mission-tag-tray {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(5px, 0.7cqw, 7px);
+}
+
+.mission-drag-tag {
+  padding: clamp(4px, 0.75cqh, 7px) clamp(8px, 1.1cqw, 12px);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(11px, 1.75cqh, 14px);
+  font-weight: 700;
+  color: var(--ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.mission-drag-tag.is-selected {
+  background: var(--bar-lemon);
+  transform: translateY(-2px);
+}
+
+.mission-drag-tag.is-dragging {
+  opacity: 0.45;
+}
+
+.mission-drag-tag.is-used {
+  background: var(--slot-gray);
+  color: var(--slot-gray-text);
+  box-shadow: none;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mission-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  padding: 7px 13px;
+  background: var(--bar-lemon);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* 4. 결과 칸 */
+.mission-result {
+  flex: 0 0 auto;
+  min-height: clamp(38px, 6.2cqh, 52px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: clamp(4px, 0.7cqh, 8px) clamp(8px, 1.3cqw, 14px);
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+}
+
+.mission-result.is-hint {
+  background: var(--bar-lemon);
+}
+
+.mission-result.is-complete {
+  background: var(--bar-mint);
+}
+
+.mission-result-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mission-result-badge,
+.mission-hint-badge {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  font-family: var(--font-pixel);
+  font-size: clamp(11px, 1.7cqh, 14px);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.mission-result-msg {
+  font-family: var(--font-body);
+  font-size: clamp(11.5px, 1.8cqh, 15px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.22;
+  word-break: keep-all;
+}
+
+.mission-result-msg.is-muted {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.mission-go-btn {
+  flex: 0 0 auto;
+}
+
+/* 미션 모아보기 화면 */
+.missions-gallery-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mission-pick-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.2cqh, 10px);
+  padding: clamp(12px, 2cqh, 18px) 8px;
+  background: #f6f9ff;
+  border-bottom: 2.5px solid var(--ink);
+  min-height: clamp(110px, 22cqh, 155px);
+}
+
+.mission-pick-emoji {
+  font-size: clamp(32px, 6cqh, 48px);
+  line-height: 1;
+}
+
+.mission-pick-title {
+  font-family: var(--font-body);
+  font-size: clamp(12px, 1.9cqh, 15px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+  word-break: keep-all;
 }
 
 /* 약속 체크 화면 */
