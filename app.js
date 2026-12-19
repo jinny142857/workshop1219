@@ -425,6 +425,7 @@
     actions.appendChild(makeEl("p", "home-hint", hintText));
 
     const btnRow = makeEl("div", "home-action-buttons");
+    const rowMain = makeEl("div", "home-btn-row");
     const nextValue = DATA.values.find((v) => !state.earned[v.id]);
     if (nextValue) {
       const startBtn = makeEl(
@@ -437,7 +438,7 @@
         playClickSound();
         openValue(nextValue.id);
       });
-      btnRow.appendChild(startBtn);
+      rowMain.appendChild(startBtn);
     }
 
     const certBtn = makeEl(
@@ -452,8 +453,18 @@
       state.view = "certificate";
       render();
     });
-    btnRow.appendChild(certBtn);
+    rowMain.appendChild(certBtn);
 
+    const certPreviewBtn = makeEl("button", "btn btn-sm", "인증서 예시 보기");
+    certPreviewBtn.type = "button";
+    certPreviewBtn.addEventListener("click", () => {
+      playClickSound();
+      state.view = "certPreview";
+      render();
+    });
+    rowMain.appendChild(certPreviewBtn);
+
+    const rowSub = makeEl("div", "home-btn-row");
     const stickerBtn = makeEl("button", "btn btn-mint btn-sm", "스티커 인쇄");
     stickerBtn.type = "button";
     stickerBtn.addEventListener("click", () => {
@@ -461,7 +472,7 @@
       state.view = "stickers";
       render();
     });
-    btnRow.appendChild(stickerBtn);
+    rowSub.appendChild(stickerBtn);
 
     const comicsBtn = makeEl("button", "btn btn-pink btn-sm", "만화 모아보기");
     comicsBtn.type = "button";
@@ -472,7 +483,7 @@
       state.comicIndex = 0;
       render();
     });
-    btnRow.appendChild(comicsBtn);
+    rowSub.appendChild(comicsBtn);
 
     const missionsBtn = makeEl("button", "btn btn-sm", "미션 모아보기");
     missionsBtn.type = "button";
@@ -482,8 +493,10 @@
       state.galleryMissionId = null;
       render();
     });
-    btnRow.appendChild(missionsBtn);
+    rowSub.appendChild(missionsBtn);
 
+    btnRow.appendChild(rowMain);
+    btnRow.appendChild(rowSub);
     actions.appendChild(btnRow);
     bottomArea.appendChild(actions);
     screen.appendChild(bottomArea);
@@ -1747,14 +1760,20 @@
   let sigDrawing = false;
   let sigHintEl = null;
 
-  function renderCertificate(stage) {
-    state.hasSignature = false;
+  function renderCertificate(stage, isPreview = false) {
+    if (!isPreview) state.hasSignature = false;
     const screen = makeEl("div", "cert-screen");
-    const win = makeEl("section", "y2k-window cert-window");
+    const win = makeEl("section", `y2k-window cert-window${isPreview ? " is-preview" : ""}`);
 
     const tb = makeEl("div", "y2k-titlebar");
     tb.style.backgroundColor = "#FFF0A3";
-    tb.appendChild(makeEl("div", "win-title-text", DATA.certificate.windowTitle));
+    tb.appendChild(
+      makeEl(
+        "div",
+        "win-title-text",
+        isPreview ? `${DATA.certificate.windowTitle} — 예시 보기` : DATA.certificate.windowTitle
+      )
+    );
     tb.appendChild(createWinControls());
     win.appendChild(tb);
 
@@ -1766,7 +1785,12 @@
     brand.appendChild(createEmblemNode("cert-emblem"));
     const brandText = makeEl("div", "");
     brandText.appendChild(makeEl("p", "cert-school", `${DATA.schoolName} · ${DATA.appTitle}`));
-    brandText.appendChild(makeEl("h2", "cert-heading", DATA.certificate.heading));
+    const headingRow = makeEl("div", "cert-heading-row");
+    headingRow.appendChild(makeEl("h2", "cert-heading", DATA.certificate.heading));
+    if (isPreview) {
+      headingRow.appendChild(makeEl("span", "cert-preview-tag", "예시"));
+    }
+    brandText.appendChild(headingRow);
     brand.appendChild(brandText);
 
     const badgesCol = makeEl("div", "cert-badges-col");
@@ -1774,7 +1798,8 @@
     let anyAiBadge = false;
     DATA.values.forEach((v) => {
       const bw = makeEl("div", "cert-badge-wrap");
-      bw.appendChild(createBadgeBox(v, "cert-badge-box", Boolean(state.earned[v.id]), false));
+      const showEarned = isPreview || Boolean(state.earned[v.id]);
+      bw.appendChild(createBadgeBox(v, "cert-badge-box", showEarned, false));
       if (v.badge.imageSrc && v.badge.isAiGenerated) {
         anyAiBadge = true;
       }
@@ -1799,7 +1824,7 @@
       const head = makeEl("div", "cert-value-head");
       head.style.backgroundColor = v.color;
       head.appendChild(makeEl("span", "", `${v.order}. ${v.name}`));
-      head.appendChild(makeEl("span", "", state.earned[v.id] ? "★" : "·"));
+      head.appendChild(makeEl("span", "", isPreview || state.earned[v.id] ? "★" : "·"));
       card.appendChild(head);
 
       const ul = makeEl("ul", "cert-value-list");
@@ -1835,24 +1860,30 @@
     const nameInput = document.createElement("input");
     nameInput.id = "studentNameInput";
     nameInput.type = "text";
-    nameInput.className = "cert-name-input";
+    nameInput.className = `cert-name-input${isPreview ? " is-preview" : ""}`;
     nameInput.maxLength = 16;
     nameInput.autocomplete = "off";
-    nameInput.placeholder = DATA.certificate.namePlaceholder;
-    nameInput.value = state.studentName;
-    nameInput.addEventListener("input", (e) => {
-      state.studentName = e.target.value;
-    });
+    if (isPreview) {
+      nameInput.value = "예시 학생";
+      nameInput.readOnly = true;
+      nameInput.setAttribute("aria-readonly", "true");
+    } else {
+      nameInput.placeholder = DATA.certificate.namePlaceholder;
+      nameInput.value = state.studentName;
+      nameInput.addEventListener("input", (e) => {
+        state.studentName = e.target.value;
+      });
+    }
     nameField.appendChild(nameLabel);
     nameField.appendChild(nameInput);
 
     const sigField = makeEl("div", "cert-field");
-    sigField.appendChild(makeEl("label", "", "서명 (손가락·펜·마우스)"));
+    sigField.appendChild(makeEl("label", "", isPreview ? "서명 (예시)" : "서명 (손가락·펜·마우스)"));
     const sigBox = makeEl("div", "cert-sign-box");
     sigCanvas = document.createElement("canvas");
-    sigCanvas.className = "cert-sign-canvas";
+    sigCanvas.className = `cert-sign-canvas${isPreview ? " is-preview" : ""}`;
     sigHintEl = makeEl("div", "cert-sign-hint", DATA.certificate.signatureHint);
-    if (state.hasSignature) sigHintEl.classList.add("hidden");
+    if (isPreview || state.hasSignature) sigHintEl.classList.add("hidden");
     sigBox.appendChild(sigCanvas);
     sigBox.appendChild(sigHintEl);
     sigField.appendChild(sigBox);
@@ -1865,23 +1896,34 @@
     // 하단 버튼
     const actions = makeEl("div", "cert-actions");
     actions.appendChild(
-      makeEl("span", "cert-privacy-note", "이름·서명·진행 상황은 어디에도 저장·전송되지 않아요.")
+      makeEl(
+        "span",
+        "cert-privacy-note",
+        isPreview
+          ? "예시 화면이에요. 배지 5개를 모두 모으면 직접 이름과 서명을 넣어 PNG로 저장할 수 있어요."
+          : "이름·서명·진행 상황은 어디에도 저장·전송되지 않아요."
+      )
     );
 
     const btnRow = makeEl("div", "cert-action-btns");
-    const clearSigBtn = makeEl("button", "btn btn-sm", "서명 지우기");
-    clearSigBtn.type = "button";
-    clearSigBtn.addEventListener("click", () => {
-      playClickSound();
-      clearSignatureCanvas();
-    });
+    if (!isPreview) {
+      const clearSigBtn = makeEl("button", "btn btn-sm", "서명 지우기");
+      clearSigBtn.type = "button";
+      clearSigBtn.addEventListener("click", () => {
+        playClickSound();
+        clearSignatureCanvas();
+      });
 
-    const dlBtn = makeEl("button", "btn btn-primary btn-sm", "PNG 내려받기");
-    dlBtn.type = "button";
-    dlBtn.addEventListener("click", () => {
-      playClickSound();
-      downloadCertificatePng();
-    });
+      const dlBtn = makeEl("button", "btn btn-primary btn-sm", "PNG 내려받기");
+      dlBtn.type = "button";
+      dlBtn.addEventListener("click", () => {
+        playClickSound();
+        downloadCertificatePng();
+      });
+
+      btnRow.appendChild(clearSigBtn);
+      btnRow.appendChild(dlBtn);
+    }
 
     const homeBtn = makeEl("button", "btn btn-mint btn-sm", "처음으로");
     homeBtn.type = "button";
@@ -1891,8 +1933,6 @@
       render();
     });
 
-    btnRow.appendChild(clearSigBtn);
-    btnRow.appendChild(dlBtn);
     btnRow.appendChild(homeBtn);
     actions.appendChild(btnRow);
     body.appendChild(actions);
@@ -1901,10 +1941,10 @@
     screen.appendChild(win);
     stage.appendChild(screen);
 
-    requestAnimationFrame(initSignatureCanvas);
+    requestAnimationFrame(() => initSignatureCanvas(isPreview));
   }
 
-  function initSignatureCanvas() {
+  function initSignatureCanvas(isPreview = false) {
     if (!sigCanvas) return;
     const rect = sigCanvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1916,6 +1956,22 @@
     sigCtx.lineJoin = "round";
     sigCtx.lineWidth = 3;
     sigCtx.strokeStyle = "#1E1B2E";
+
+    if (isPreview) {
+      const w = rect.width;
+      const h = rect.height;
+      sigCtx.save();
+      sigCtx.strokeStyle = "#4F46CC";
+      sigCtx.lineWidth = 2.6;
+      sigCtx.beginPath();
+      sigCtx.moveTo(w * 0.14, h * 0.62);
+      sigCtx.bezierCurveTo(w * 0.24, h * 0.24, w * 0.30, h * 0.78, w * 0.42, h * 0.46);
+      sigCtx.bezierCurveTo(w * 0.50, h * 0.26, w * 0.56, h * 0.74, w * 0.68, h * 0.48);
+      sigCtx.bezierCurveTo(w * 0.75, h * 0.36, w * 0.80, h * 0.66, w * 0.88, h * 0.54);
+      sigCtx.stroke();
+      sigCtx.restore();
+      return;
+    }
 
     const getPos = (ev) => {
       const r = sigCanvas.getBoundingClientRect();
@@ -2927,7 +2983,9 @@
     } else if (state.view === "value") {
       renderValueView(stage);
     } else if (state.view === "certificate") {
-      renderCertificate(stage);
+      renderCertificate(stage, false);
+    } else if (state.view === "certPreview") {
+      renderCertificate(stage, true);
     } else if (state.view === "stickers") {
       renderStickers(stage);
     } else if (state.view === "comics") {

@@ -820,15 +820,25 @@ input:focus-visible {
 
 .home-action-buttons {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 0.7cqh, 7px);
+  width: 100%;
+  max-width: 100%;
+}
+
+.home-btn-row {
+  display: flex;
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: clamp(5px, 0.8cqw, 8px);
+  gap: clamp(6px, 0.9cqw, 10px);
   max-width: 100%;
 }
 
 .home-action-buttons .btn-sm {
-  padding: clamp(5px, 0.95cqh, 8px) clamp(8px, 1.15cqw, 14px);
+  padding: clamp(5px, 0.85cqh, 8px) clamp(10px, 1.4cqw, 16px);
   font-size: clamp(11px, 1.85cqh, 15px);
 }
 
@@ -2118,9 +2128,26 @@ input:focus-visible {
   color: var(--accent-indigo-dark);
 }
 
+.cert-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .cert-heading {
   font-family: var(--font-pixel);
   font-size: clamp(18px, 3cqh, 25px);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.cert-preview-tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  background: var(--bar-lemon);
+  border: 2px solid var(--ink);
+  font-family: var(--font-pixel);
+  font-size: clamp(11px, 1.65cqh, 13px);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -2308,6 +2335,12 @@ input:focus-visible {
   font-weight: 700;
 }
 
+.cert-name-input.is-preview {
+  background: #f5f9fc;
+  color: var(--ink-muted);
+  cursor: default;
+}
+
 .cert-sign-box {
   position: relative;
   height: clamp(54px, 9.2cqh, 74px);
@@ -2322,6 +2355,12 @@ input:focus-visible {
   display: block;
   touch-action: none;
   cursor: crosshair;
+}
+
+.cert-sign-canvas.is-preview {
+  background: #f5f9fc;
+  pointer-events: none;
+  cursor: default;
 }
 
 .cert-sign-hint {
